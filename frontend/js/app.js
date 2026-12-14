@@ -844,6 +844,379 @@ function bindFilterControls() {
     runActiveLoader();
   };
 
+  // =====================================
+// CUSTOM DATE RANGE PICKER
+// Events + File Activity
+// =====================================
+
+const setupDateRangePicker = (root, fromId, toId, reload) => {
+  if (!root) return;
+
+  const fromInput = document.getElementById(fromId);
+  const toInput = document.getElementById(toId);
+
+  const trigger = root.querySelector("[data-range-trigger]");
+  const popover = root.querySelector("[data-range-popover]");
+  const display = root.querySelector("[data-range-display]");
+
+  const monthLabel = root.querySelector("[data-calendar-month]");
+  const hint = root.querySelector("[data-range-hint]");
+  const calendarDays = root.querySelector("[data-calendar-days]");
+
+  const prevButton = root.querySelector("[data-calendar-prev]");
+  const nextButton = root.querySelector("[data-calendar-next]");
+
+  const applyButton = root.querySelector("[data-range-apply]");
+  const clearButton = root.querySelector("[data-range-clear]");
+
+  const presetButtons = root.querySelectorAll("[data-range-preset]");
+
+  if (
+    !fromInput ||
+    !toInput ||
+    !trigger ||
+    !popover ||
+    !display ||
+    !monthLabel ||
+    !calendarDays
+  ) {
+    return;
+  }
+
+  let draftFrom = fromInput.value || "";
+  let draftTo = toInput.value || "";
+
+  const parseDate = (value) => {
+    if (!value) return null;
+
+    const [year, month, day] = value.split("-").map(Number);
+
+    return new Date(year, month - 1, day);
+  };
+
+  const toDateValue = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+  };
+
+  const formatDate = (value) => {
+    const date = parseDate(value);
+
+    if (!date) return "";
+
+    return date.toLocaleDateString(undefined, {
+      month: "short",
+      day: "2-digit",
+      year: "numeric",
+    });
+  };
+
+  const monthStart = (date) => {
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+  };
+
+  let displayedMonth = monthStart(
+    parseDate(draftFrom) || new Date()
+  );
+
+  const clearActivePresets = () => {
+    presetButtons.forEach((button) => {
+      button.classList.remove("is-active");
+      button.setAttribute("aria-pressed", "false");
+    });
+  };
+
+  const setActivePreset = (activeButton) => {
+    presetButtons.forEach((button) => {
+      const active = button === activeButton;
+
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
+  };
+
+  const updateDisplay = () => {
+    if (draftFrom && draftTo) {
+      display.textContent =
+        `${formatDate(draftFrom)} – ${formatDate(draftTo)}`;
+    } else if (draftFrom) {
+      display.textContent =
+        `${formatDate(draftFrom)} – Choose end date`;
+    } else {
+      display.textContent = "Select date range";
+    }
+  };
+
+  const renderCalendar = () => {
+    const year = displayedMonth.getFullYear();
+    const month = displayedMonth.getMonth();
+
+    monthLabel.textContent = displayedMonth.toLocaleDateString(
+      undefined,
+      {
+        month: "long",
+        year: "numeric",
+      }
+    );
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const todayValue = toDateValue(new Date());
+
+    let html = "";
+
+    // Empty cells before the first day
+    for (let i = 0; i < firstDay; i++) {
+      html += '<span class="date-range-empty"></span>';
+    }
+
+    // Calendar days
+    for (let day = 1; day <= daysInMonth; day++) {
+      const date = new Date(year, month, day);
+      const value = toDateValue(date);
+
+      const isStart = value === draftFrom;
+      const isEnd = value === draftTo;
+
+      const isInRange =
+        draftFrom &&
+        draftTo &&
+        value >= draftFrom &&
+        value <= draftTo;
+
+      const isToday = value === todayValue;
+
+      const classes = ["date-range-day"];
+
+      if (isInRange) classes.push("is-in-range");
+      if (isStart) classes.push("is-start");
+      if (isEnd) classes.push("is-end");
+      if (isToday) classes.push("is-today");
+
+      html += `
+        <button
+          type="button"
+          class="${classes.join(" ")}"
+          data-date="${value}"
+          aria-label="${formatDate(value)}"
+          aria-pressed="${isStart || isEnd}">
+          ${day}
+        </button>
+      `;
+    }
+
+    // Complete the last calendar row
+    const remaining = (7 - ((firstDay + daysInMonth) % 7)) % 7;
+
+    for (let i = 0; i < remaining; i++) {
+      html += '<span class="date-range-empty"></span>';
+    }
+
+    calendarDays.innerHTML = html;
+
+    if (!draftFrom) {
+      hint.textContent = "Choose a start date";
+    } else if (!draftTo) {
+      hint.textContent =
+        `Start: ${formatDate(draftFrom)}. Choose an end date.`;
+    } else {
+      hint.textContent =
+        `${formatDate(draftFrom)} – ${formatDate(draftTo)}`;
+    }
+
+    applyButton.disabled = !(draftFrom && draftTo);
+
+    updateDisplay();
+  };
+
+  const closePicker = () => {
+    popover.hidden = true;
+    trigger.setAttribute("aria-expanded", "false");
+
+    // Restore the last applied range if selection was incomplete
+    draftFrom = fromInput.value || "";
+    draftTo = toInput.value || "";
+
+    displayedMonth = monthStart(
+      parseDate(draftFrom) || new Date()
+    );
+
+    updateDisplay();
+  };
+
+  const openPicker = () => {
+    draftFrom = fromInput.value || "";
+    draftTo = toInput.value || "";
+
+    displayedMonth = monthStart(
+      parseDate(draftFrom) || new Date()
+    );
+
+    renderCalendar();
+
+    popover.hidden = false;
+    trigger.setAttribute("aria-expanded", "true");
+  };
+
+  // Open and close popup
+  trigger.addEventListener("click", () => {
+    if (popover.hidden) {
+      openPicker();
+    } else {
+      closePicker();
+    }
+  });
+
+  // Previous month
+  prevButton.addEventListener("click", () => {
+    displayedMonth = new Date(
+      displayedMonth.getFullYear(),
+      displayedMonth.getMonth() - 1,
+      1
+    );
+
+    renderCalendar();
+  });
+
+  // Next month
+  nextButton.addEventListener("click", () => {
+    displayedMonth = new Date(
+      displayedMonth.getFullYear(),
+      displayedMonth.getMonth() + 1,
+      1
+    );
+
+    renderCalendar();
+  });
+
+  // Select start and end dates
+  calendarDays.addEventListener("click", (event) => {
+    const dayButton = event.target.closest("[data-date]");
+
+    if (!dayButton) return;
+
+    const selectedDate = dayButton.dataset.date;
+
+    if (!draftFrom || draftTo) {
+      draftFrom = selectedDate;
+      draftTo = "";
+    } else if (selectedDate < draftFrom) {
+      // Swap dates if the selected end date is earlier
+      draftTo = draftFrom;
+      draftFrom = selectedDate;
+    } else {
+      draftTo = selectedDate;
+    }
+
+    displayedMonth = monthStart(parseDate(selectedDate));
+
+    clearActivePresets();
+
+    renderCalendar();
+  });
+
+  // Apply selected range
+  applyButton.addEventListener("click", () => {
+    if (!draftFrom || !draftTo) return;
+
+    fromInput.value = draftFrom;
+    toInput.value = draftTo;
+
+    clearActivePresets();
+    closePicker();
+
+    reload();
+  });
+
+  // Clear selected range
+  clearButton.addEventListener("click", () => {
+    fromInput.value = "";
+    toInput.value = "";
+
+    draftFrom = "";
+    draftTo = "";
+
+    clearActivePresets();
+
+    closePicker();
+
+    reload();
+  });
+
+  // Quick date presets
+  presetButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const days = Number(button.dataset.rangePreset);
+
+      if (!Number.isInteger(days) || days < 1) return;
+
+      const endDate = new Date();
+      endDate.setHours(0, 0, 0, 0);
+
+      const startDate = new Date(endDate);
+      startDate.setDate(startDate.getDate() - days + 1);
+
+      fromInput.value = toDateValue(startDate);
+      toInput.value = toDateValue(endDate);
+
+      draftFrom = fromInput.value;
+      draftTo = toInput.value;
+
+      setActivePreset(button);
+      closePicker();
+
+      reload();
+    });
+  });
+
+  // Keep the calendar open when interacting with its contents
+popover.addEventListener("click", (event) => {
+  event.stopPropagation();
+});
+
+// Close only when clicking outside the picker
+document.addEventListener("click", (event) => {
+  const clickedInside =
+    root.contains(event.target) ||
+    popover.contains(event.target) ||
+    trigger.contains(event.target);
+
+  if (!clickedInside && !popover.hidden) {
+    closePicker();
+  }
+});
+
+  // Close using Escape
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !popover.hidden) {
+      closePicker();
+      trigger.focus();
+    }
+  });
+
+  updateDisplay();
+};
+
+// Initialize File Activity date picker
+setupDateRangePicker(
+  document.querySelector("#view-files .date-range-picker"),
+  "files-date-from",
+  "files-date-to",
+  resetAndReload("files")
+);
+
+// Initialize Events date picker
+setupDateRangePicker(
+  document.querySelector("#subtab-events-log .date-range-picker"),
+  "events-date-from",
+  "events-date-to",
+  resetAndReload("events")
+);
+
  // Shared date range controls for Events and File Activity
 
 const toLocalDateInputValue = (date) => {
