@@ -1,3 +1,4 @@
+
 /** Main dashboard controller for MonitorWatch Central Server. */
 
 import { api, getAdminKey, setAdminKey, UnauthorizedError } from "./api.js";
@@ -48,7 +49,7 @@ const VIEW_META = {
   },
   reports: {
     title: "Activity reports",
-    subtitle: "Filterable laboratory summaries with CSV export and print support",
+    subtitle: "Filter, review, and print laboratory activity summaries",
   },
 };
 
@@ -161,6 +162,7 @@ function renderLabStatus(summary) {
   const online = Number(summary.online_computers) || 0;
   const offline = Number(summary.offline_computers) || 0;
   const pct = total ? Math.round((online / total) * 100) : 0;
+
   return `
     <div class="donut ${total ? "" : "empty"}" style="--pct:${pct}" role="img" aria-label="${pct}% of computers online">
       <div class="donut-center"><strong>${pct}%</strong><span>online</span></div>
@@ -180,7 +182,9 @@ async function loadOverview() {
   document.getElementById("badge-computers").textContent = `${summary.online_computers}/${summary.total_computers}`;
   syncComputerDropdowns(summary.computers);
 
-  const onlinePct = summary.total_computers ? (summary.online_computers / summary.total_computers) * 100 : 0;
+  const onlinePct = summary.total_computers
+    ? (summary.online_computers / summary.total_computers) * 100
+    : 0;
 
   document.getElementById("overview-kpis").innerHTML = [
     renderKpi({
@@ -217,6 +221,7 @@ async function loadOverview() {
   document.getElementById("overview-lab-status").innerHTML = renderLabStatus(summary);
 
   const pcGrid = document.getElementById("overview-pc-grid");
+
   if (!summary.computers.length) {
     pcGrid.innerHTML = '<div class="empty-state">No laboratory computers have registered yet.</div>';
   } else {
@@ -243,12 +248,14 @@ async function loadOverview() {
         </button>`
       )
       .join("");
+
     bindComputerTargets(pcGrid);
   }
 
   const breakdownItems = Object.entries(summary.event_breakdown || {})
     .map(([type, count]) => ({ label: eventLabel(type), count, tone: eventTone(type) }))
     .sort((a, b) => b.count - a.count);
+
   document.getElementById("overview-event-breakdown").innerHTML = renderBarList(
     breakdownItems,
     "label",
@@ -261,6 +268,7 @@ async function loadOverview() {
     label: item.file_name || item.extension,
     tone: FILE_TONES[i % FILE_TONES.length],
   }));
+
   document.getElementById("overview-file-types").innerHTML = renderBarList(
     fileTypeItems,
     "label",
@@ -318,6 +326,7 @@ async function loadComputers() {
         </thead>
         <tbody>${rows}</tbody>
       </table>`;
+
     bindComputerTargets(wrap);
   }
 
@@ -475,7 +484,9 @@ async function loadEventsOrSessions() {
       limit,
       offset,
     });
+
     eventsWrap.innerHTML = renderEventsTable(res.items);
+
     renderPagination(
       document.getElementById("events-pagination"),
       { total: res.total, limit: res.limit, offset: res.offset },
@@ -484,6 +495,7 @@ async function loadEventsOrSessions() {
         runActiveLoader();
       }
     );
+
     return;
   }
 
@@ -496,6 +508,7 @@ async function loadEventsOrSessions() {
   const active_only = document.getElementById("sessions-active-only").checked;
 
   const res = await api.listSessions({ search, computer_id, active_only, limit, offset });
+
   if (!res.items.length) {
     wrap.innerHTML = '<div class="empty-state">No student sessions match the current filters.</div>';
   } else {
@@ -531,7 +544,7 @@ async function loadEventsOrSessions() {
 
   renderPagination(
     document.getElementById("sessions-pagination"),
-    { total: res.total, limit: res.limit, offset: res.offset },
+    { total: res.total, limit: res.limit, offset },
     (nextOffset) => {
       state.pagination.sessions.offset = nextOffset;
       runActiveLoader();
@@ -562,6 +575,7 @@ async function generateReport() {
     const s = document.getElementById(id);
     return s.value ? s.options[s.selectedIndex].text : "All";
   };
+
   const period =
     filters.date_from || filters.date_to
       ? `${filters.date_from || "Beginning"} to ${filters.date_to || "Present"}`
@@ -612,6 +626,7 @@ async function generateReport() {
               <tr><td>Event categories</td><td class="num">${Object.keys(report.by_event_type).length}</td></tr>
             </tbody>
           </table>
+
           <table class="report-table compact">
             <thead><tr><th>Event type</th><th class="num">Count</th></tr></thead>
             <tbody>${typeRows || '<tr><td colspan="2" class="muted">None</td></tr>'}</tbody>
@@ -662,7 +677,10 @@ async function openComputerDrawer(computerId) {
   try {
     const detail = await api.getComputerDetail(computerId);
     const pc = detail.computer;
-    document.getElementById("drawer-pc-name").innerHTML = `${escapeHtml(pc.computer_name)} ${renderStatusBadge(pc.status)}`;
+
+    document.getElementById("drawer-pc-name").innerHTML =
+      `${escapeHtml(pc.computer_name)} ${renderStatusBadge(pc.status)}`;
+
     document.getElementById("drawer-pc-meta").textContent = pc.computer_uuid;
 
     const softwareRows = detail.installed_software
@@ -730,8 +748,10 @@ async function openComputerDrawer(computerId) {
 function closeDrawer() {
   document.getElementById("drawer-backdrop").classList.add("hidden");
   document.getElementById("computer-drawer").classList.add("hidden");
+
   const target = state.drawerReturnFocus;
   state.drawerReturnFocus = null;
+
   if (target && typeof target.focus === "function" && document.contains(target)) {
     target.focus();
   }
@@ -745,9 +765,11 @@ function isDrawerOpen() {
 
 function switchView(viewName) {
   state.activeView = viewName;
+
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.classList.toggle("active", btn.dataset.view === viewName);
   });
+
   document.querySelectorAll(".view-panel").forEach((panel) => {
     panel.classList.toggle("active", panel.id === `view-${viewName}`);
   });
@@ -771,7 +793,9 @@ async function runActiveLoader() {
       try {
         const compRes = await api.listComputers({ limit: 500, offset: 0 });
         syncComputerDropdowns(compRes.items);
-        document.getElementById("badge-computers").textContent = `${compRes.items.filter((c) => c.status === "ONLINE").length}/${compRes.total}`;
+
+        document.getElementById("badge-computers").textContent =
+          `${compRes.items.filter((c) => c.status === "ONLINE").length}/${compRes.total}`;
       } catch {
         // handled by main loader below
       }
@@ -798,13 +822,16 @@ async function runActiveLoader() {
           await generateReport();
           break;
       }
-      document.getElementById("last-updated-label").textContent = `Last synced: ${new Date().toLocaleTimeString()}`;
+
+      document.getElementById("last-updated-label").textContent =
+        `Last synced: ${new Date().toLocaleTimeString()}`;
     } catch (err) {
       if (err instanceof UnauthorizedError) {
         document.getElementById("admin-key-modal").classList.remove("hidden");
         document.getElementById("admin-key-input").focus();
         return;
       }
+
       showBanner(err.message || "Unable to load laboratory data.");
     }
   } finally {
@@ -814,9 +841,11 @@ async function runActiveLoader() {
 
 function setupAutoRefresh() {
   const checkbox = document.getElementById("auto-refresh-toggle");
+
   const startTimer = () => {
     if (state.autoRefreshTimer) clearInterval(state.autoRefreshTimer);
     state.autoRefreshTimer = null;
+
     if (checkbox.checked) {
       state.autoRefreshTimer = setInterval(() => {
         // Skip reports (would wipe the generated output) and hidden tabs.
@@ -826,13 +855,17 @@ function setupAutoRefresh() {
       }, 15000);
     }
   };
+
   checkbox.addEventListener("change", startTimer);
   startTimer();
 }
 
+/* ───────── Filter controls ───────── */
+
 function bindFilterControls() {
   const debounce = (fn, ms = 250) => {
     let timer;
+
     return () => {
       clearTimeout(timer);
       timer = setTimeout(fn, ms);
@@ -845,547 +878,546 @@ function bindFilterControls() {
   };
 
   // =====================================
-// CUSTOM DATE RANGE PICKER
-// Events + File Activity
-// =====================================
+  // CUSTOM DATE RANGE PICKER
+  // File Activity + Events
+  // =====================================
 
-const setupDateRangePicker = (root, fromId, toId, reload) => {
-  if (!root) return;
+  const setupDateRangePicker = (root, fromId, toId, reload) => {
+    if (!root) return;
 
-  const fromInput = document.getElementById(fromId);
-  const toInput = document.getElementById(toId);
+    const fromInput = document.getElementById(fromId);
+    const toInput = document.getElementById(toId);
 
-  const trigger = root.querySelector("[data-range-trigger]");
-  const popover = root.querySelector("[data-range-popover]");
-  const display = root.querySelector("[data-range-display]");
+    const trigger = root.querySelector("[data-range-trigger]");
+    const popover = root.querySelector("[data-range-popover]");
+    const display = root.querySelector("[data-range-display]");
+    const monthLabel = root.querySelector("[data-calendar-month]");
+    const hint = root.querySelector("[data-range-hint]");
+    const calendarDays = root.querySelector("[data-calendar-days]");
+    const prevButton = root.querySelector("[data-calendar-prev]");
+    const nextButton = root.querySelector("[data-calendar-next]");
+    const applyButton = root.querySelector("[data-range-apply]");
+    const clearButton = root.querySelector("[data-range-clear]");
+    const presetButtons = root.querySelectorAll("[data-range-preset]");
 
-  const monthLabel = root.querySelector("[data-calendar-month]");
-  const hint = root.querySelector("[data-range-hint]");
-  const calendarDays = root.querySelector("[data-calendar-days]");
-
-  const prevButton = root.querySelector("[data-calendar-prev]");
-  const nextButton = root.querySelector("[data-calendar-next]");
-
-  const applyButton = root.querySelector("[data-range-apply]");
-  const clearButton = root.querySelector("[data-range-clear]");
-
-  const presetButtons = root.querySelectorAll("[data-range-preset]");
-
-  if (
-    !fromInput ||
-    !toInput ||
-    !trigger ||
-    !popover ||
-    !display ||
-    !monthLabel ||
-    !calendarDays
-  ) {
-    return;
-  }
-
-  let draftFrom = fromInput.value || "";
-  let draftTo = toInput.value || "";
-
-  const parseDate = (value) => {
-    if (!value) return null;
-
-    const [year, month, day] = value.split("-").map(Number);
-
-    return new Date(year, month - 1, day);
-  };
-
-  const toDateValue = (date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
-  };
-
-  const formatDate = (value) => {
-    const date = parseDate(value);
-
-    if (!date) return "";
-
-    return date.toLocaleDateString(undefined, {
-      month: "short",
-      day: "2-digit",
-      year: "numeric",
-    });
-  };
-
-  const monthStart = (date) => {
-    return new Date(date.getFullYear(), date.getMonth(), 1);
-  };
-
-  let displayedMonth = monthStart(
-    parseDate(draftFrom) || new Date()
-  );
-
-  const clearActivePresets = () => {
-    presetButtons.forEach((button) => {
-      button.classList.remove("is-active");
-      button.setAttribute("aria-pressed", "false");
-    });
-  };
-
-  const setActivePreset = (activeButton) => {
-    presetButtons.forEach((button) => {
-      const active = button === activeButton;
-
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", String(active));
-    });
-  };
-
-  const updateDisplay = () => {
-    if (draftFrom && draftTo) {
-      display.textContent =
-        `${formatDate(draftFrom)} – ${formatDate(draftTo)}`;
-    } else if (draftFrom) {
-      display.textContent =
-        `${formatDate(draftFrom)} – Choose end date`;
-    } else {
-      display.textContent = "Select date range";
+    if (
+      !fromInput || !toInput || !trigger || !popover || !display ||
+      !monthLabel || !hint || !calendarDays || !prevButton ||
+      !nextButton || !applyButton || !clearButton
+    ) {
+      console.error(
+        `Date range picker setup failed for ${fromId}/${toId}: required HTML element missing.`
+      );
+      return;
     }
-  };
 
-  const renderCalendar = () => {
-    const year = displayedMonth.getFullYear();
-    const month = displayedMonth.getMonth();
+    let draftFrom = fromInput.value || "";
+    let draftTo = toInput.value || "";
 
-    monthLabel.textContent = displayedMonth.toLocaleDateString(
-      undefined,
-      {
-        month: "long",
-        year: "numeric",
+    const parseDate = (value) => {
+      if (!value) return null;
+
+      const parts = value.split("-").map(Number);
+
+      if (
+        parts.length !== 3 ||
+        parts.some((part) => !Number.isFinite(part))
+      ) {
+        return null;
       }
-    );
 
-    const firstDay = new Date(year, month, 1).getDay();
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    };
 
-    const todayValue = toDateValue(new Date());
+    const toDateValue = (date) => {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
 
-    let html = "";
+      return `${year}-${month}-${day}`;
+    };
 
-    // Empty cells before the first day
-    for (let i = 0; i < firstDay; i++) {
-      html += '<span class="date-range-empty"></span>';
-    }
+    const formatDate = (value) => {
+      const date = parseDate(value);
 
-    // Calendar days
-    for (let day = 1; day <= daysInMonth; day++) {
-      const date = new Date(year, month, day);
-      const value = toDateValue(date);
+      if (!date) return "";
 
-      const isStart = value === draftFrom;
-      const isEnd = value === draftTo;
+      return date.toLocaleDateString(undefined, {
+        month: "short",
+        day: "2-digit",
+        year: "numeric",
+      });
+    };
 
-      const isInRange =
-        draftFrom &&
-        draftTo &&
-        value >= draftFrom &&
-        value <= draftTo;
+    const monthStart = (date) =>
+      new Date(date.getFullYear(), date.getMonth(), 1);
 
-      const isToday = value === todayValue;
+    let displayedMonth = monthStart(parseDate(draftFrom) || new Date());
 
-      const classes = ["date-range-day"];
+    const clearActivePresets = () => {
+      presetButtons.forEach((button) => {
+        button.classList.remove("is-active");
+        button.setAttribute("aria-pressed", "false");
+      });
+    };
 
-      if (isInRange) classes.push("is-in-range");
-      if (isStart) classes.push("is-start");
-      if (isEnd) classes.push("is-end");
-      if (isToday) classes.push("is-today");
+    const setActivePreset = (activeButton) => {
+      presetButtons.forEach((button) => {
+        const active = button === activeButton;
 
-      html += `
-        <button
-          type="button"
-          class="${classes.join(" ")}"
-          data-date="${value}"
-          aria-label="${formatDate(value)}"
-          aria-pressed="${isStart || isEnd}">
-          ${day}
-        </button>
-      `;
-    }
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", String(active));
+      });
+    };
 
-    // Complete the last calendar row
-    const remaining = (7 - ((firstDay + daysInMonth) % 7)) % 7;
+    const updateDisplay = () => {
+      if (draftFrom && draftTo) {
+        display.textContent =
+          `${formatDate(draftFrom)} – ${formatDate(draftTo)}`;
+      } else if (draftFrom) {
+        display.textContent =
+          `${formatDate(draftFrom)} – Choose end date`;
+      } else {
+        display.textContent = "Select date range";
+      }
+    };
 
-    for (let i = 0; i < remaining; i++) {
-      html += '<span class="date-range-empty"></span>';
-    }
+    const renderCalendar = () => {
+      const year = displayedMonth.getFullYear();
+      const month = displayedMonth.getMonth();
 
-    calendarDays.innerHTML = html;
+      monthLabel.textContent = displayedMonth.toLocaleDateString(
+        undefined,
+        {
+          month: "long",
+          year: "numeric",
+        }
+      );
 
-    if (!draftFrom) {
-      hint.textContent = "Choose a start date";
-    } else if (!draftTo) {
-      hint.textContent =
-        `Start: ${formatDate(draftFrom)}. Choose an end date.`;
-    } else {
-      hint.textContent =
-        `${formatDate(draftFrom)} – ${formatDate(draftTo)}`;
-    }
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayValue = toDateValue(new Date());
 
-    applyButton.disabled = !(draftFrom && draftTo);
+      let html = "";
 
-    updateDisplay();
-  };
+      for (let i = 0; i < firstDay; i += 1) {
+        html += '<span class="date-range-empty" aria-hidden="true"></span>';
+      }
 
-  const closePicker = () => {
-    popover.hidden = true;
-    trigger.setAttribute("aria-expanded", "false");
+      for (let day = 1; day <= daysInMonth; day += 1) {
+        const value = toDateValue(new Date(year, month, day));
+        const isStart = value === draftFrom;
+        const isEnd = value === draftTo;
 
-    // Restore the last applied range if selection was incomplete
-    draftFrom = fromInput.value || "";
-    draftTo = toInput.value || "";
+        const isInRange = Boolean(
+          draftFrom &&
+          draftTo &&
+          value >= draftFrom &&
+          value <= draftTo
+        );
 
-    displayedMonth = monthStart(
-      parseDate(draftFrom) || new Date()
-    );
+        const isToday = value === todayValue;
+        const classes = ["date-range-day"];
 
-    updateDisplay();
-  };
+        if (isInRange) classes.push("is-in-range");
+        if (isStart) classes.push("is-start");
+        if (isEnd) classes.push("is-end");
+        if (isToday) classes.push("is-today");
 
-  const openPicker = () => {
-    draftFrom = fromInput.value || "";
-    draftTo = toInput.value || "";
+        html += `
+          <button
+            type="button"
+            class="${classes.join(" ")}"
+            data-date="${value}"
+            aria-label="${formatDate(value)}"
+            aria-pressed="${isStart || isEnd}">
+            ${day}
+          </button>
+        `;
+      }
 
-    displayedMonth = monthStart(
-      parseDate(draftFrom) || new Date()
-    );
+      const remainder =
+        (7 - ((firstDay + daysInMonth) % 7)) % 7;
 
-    renderCalendar();
+      for (let i = 0; i < remainder; i += 1) {
+        html += '<span class="date-range-empty" aria-hidden="true"></span>';
+      }
 
-    popover.hidden = false;
-    trigger.setAttribute("aria-expanded", "true");
-  };
+      calendarDays.innerHTML = html;
 
-  // Open and close popup
-  trigger.addEventListener("click", () => {
-    if (popover.hidden) {
-      openPicker();
-    } else {
-      closePicker();
-    }
-  });
+      if (!draftFrom) {
+        hint.textContent = "Choose a start date";
+      } else if (!draftTo) {
+        hint.textContent =
+          `Start: ${formatDate(draftFrom)}. Choose an end date.`;
+      } else {
+        hint.textContent =
+          `${formatDate(draftFrom)} – ${formatDate(draftTo)}`;
+      }
 
-  // Previous month
-  prevButton.addEventListener("click", () => {
-    displayedMonth = new Date(
-      displayedMonth.getFullYear(),
-      displayedMonth.getMonth() - 1,
-      1
-    );
+      applyButton.disabled = !(draftFrom && draftTo);
+      updateDisplay();
+    };
 
-    renderCalendar();
-  });
+    const closePicker = (restoreAppliedRange = true) => {
+      popover.hidden = true;
+      trigger.setAttribute("aria-expanded", "false");
 
-  // Next month
-  nextButton.addEventListener("click", () => {
-    displayedMonth = new Date(
-      displayedMonth.getFullYear(),
-      displayedMonth.getMonth() + 1,
-      1
-    );
+      if (restoreAppliedRange) {
+        draftFrom = fromInput.value || "";
+        draftTo = toInput.value || "";
+      }
 
-    renderCalendar();
-  });
+      displayedMonth = monthStart(parseDate(draftFrom) || new Date());
+      updateDisplay();
+    };
 
-  // Select start and end dates
-  calendarDays.addEventListener("click", (event) => {
-    const dayButton = event.target.closest("[data-date]");
+    const openPicker = () => {
+      draftFrom = fromInput.value || "";
+      draftTo = toInput.value || "";
 
-    if (!dayButton) return;
+      displayedMonth = monthStart(parseDate(draftFrom) || new Date());
 
-    const selectedDate = dayButton.dataset.date;
+      renderCalendar();
 
-    if (!draftFrom || draftTo) {
-      draftFrom = selectedDate;
-      draftTo = "";
-    } else if (selectedDate < draftFrom) {
-      // Swap dates if the selected end date is earlier
-      draftTo = draftFrom;
-      draftFrom = selectedDate;
-    } else {
-      draftTo = selectedDate;
-    }
+      popover.hidden = false;
+      trigger.setAttribute("aria-expanded", "true");
+    };
 
-    displayedMonth = monthStart(parseDate(selectedDate));
+    // Open and close the calendar.
+    trigger.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
 
-    clearActivePresets();
+      if (popover.hidden) {
+        openPicker();
+      } else {
+        closePicker();
+      }
+    });
 
-    renderCalendar();
-  });
+    // Previous month.
+    prevButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
 
-  // Apply selected range
-  applyButton.addEventListener("click", () => {
-    if (!draftFrom || !draftTo) return;
+      displayedMonth = new Date(
+        displayedMonth.getFullYear(),
+        displayedMonth.getMonth() - 1,
+        1
+      );
 
-    fromInput.value = draftFrom;
-    toInput.value = draftTo;
+      renderCalendar();
+    });
 
-    clearActivePresets();
-    closePicker();
+    // Next month.
+    nextButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
 
-    reload();
-  });
+      displayedMonth = new Date(
+        displayedMonth.getFullYear(),
+        displayedMonth.getMonth() + 1,
+        1
+      );
 
-  // Clear selected range
-  clearButton.addEventListener("click", () => {
-    fromInput.value = "";
-    toInput.value = "";
+      renderCalendar();
+    });
 
-    draftFrom = "";
-    draftTo = "";
+    // Selecting either date never closes the popup.
+    calendarDays.addEventListener("click", (event) => {
+      const dayButton =
+        event.target instanceof Element
+          ? event.target.closest("[data-date]")
+          : null;
 
-    clearActivePresets();
+      if (!dayButton) return;
 
-    closePicker();
+      event.preventDefault();
+      event.stopPropagation();
 
-    reload();
-  });
+      const selectedDate = dayButton.dataset.date;
 
-  // Quick date presets
-  presetButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      const days = Number(button.dataset.rangePreset);
+      if (!draftFrom || draftTo) {
+        draftFrom = selectedDate;
+        draftTo = "";
+      } else if (selectedDate < draftFrom) {
+        draftTo = draftFrom;
+        draftFrom = selectedDate;
+      } else {
+        draftTo = selectedDate;
+      }
 
-      if (!Number.isInteger(days) || days < 1) return;
+      displayedMonth = monthStart(parseDate(selectedDate));
 
-      const endDate = new Date();
-      endDate.setHours(0, 0, 0, 0);
+      clearActivePresets();
+      renderCalendar();
+    });
 
-      const startDate = new Date(endDate);
-      startDate.setDate(startDate.getDate() - days + 1);
+    // Apply the selected range.
+    applyButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
 
-      fromInput.value = toDateValue(startDate);
-      toInput.value = toDateValue(endDate);
+      if (!draftFrom || !draftTo) return;
 
-      draftFrom = fromInput.value;
-      draftTo = toInput.value;
+      fromInput.value = draftFrom;
+      toInput.value = draftTo;
 
-      setActivePreset(button);
-      closePicker();
-
+      closePicker(false);
       reload();
     });
-  });
 
-  // Keep the calendar open when interacting with its contents
-popover.addEventListener("click", (event) => {
-  event.stopPropagation();
-});
+    // Clear the selected range.
+    clearButton.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
 
-// Close only when clicking outside the picker
-document.addEventListener("click", (event) => {
-  const clickedInside =
-    root.contains(event.target) ||
-    popover.contains(event.target) ||
-    trigger.contains(event.target);
+      fromInput.value = "";
+      toInput.value = "";
 
-  if (!clickedInside && !popover.hidden) {
-    closePicker();
-  }
-});
+      draftFrom = "";
+      draftTo = "";
 
-  // Close using Escape
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !popover.hidden) {
-      closePicker();
-      trigger.focus();
-    }
-  });
+      clearActivePresets();
+      closePicker(false);
+      reload();
+    });
 
-  updateDisplay();
-};
-
-// Initialize File Activity date picker
-setupDateRangePicker(
-  document.querySelector("#view-files .date-range-picker"),
-  "files-date-from",
-  "files-date-to",
-  resetAndReload("files")
-);
-
-// Initialize Events date picker
-setupDateRangePicker(
-  document.querySelector("#subtab-events-log .date-range-picker"),
-  "events-date-from",
-  "events-date-to",
-  resetAndReload("events")
-);
-
- // Shared date range controls for Events and File Activity
-
-const toLocalDateInputValue = (date) => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-};
-
-const setupDateRange = (fromId, toId, presetSelector, reloadKey) => {
-  const fromInput = document.getElementById(fromId);
-  const toInput = document.getElementById(toId);
-  const presetButtons = document.querySelectorAll(presetSelector);
-
-  // Prevent invalid date ranges
-  const syncDateConstraints = () => {
-    fromInput.max = toInput.value || "";
-    toInput.min = fromInput.value || "";
-  };
-
-  const clearActivePreset = () => {
+    // Quick date presets.
     presetButtons.forEach((button) => {
-      button.classList.remove("is-active");
-      button.setAttribute("aria-pressed", "false");
-    });
-  };
+      button.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
 
-  // Manual date selection
-  const handleDateChange = () => {
-    syncDateConstraints();
-    clearActivePreset();
-    resetAndReload(reloadKey)();
-  };
+        const days = Number(button.dataset.rangePreset);
 
-  fromInput.addEventListener("change", handleDateChange);
-  toInput.addEventListener("change", handleDateChange);
+        if (!Number.isInteger(days) || days < 1) return;
 
-  // Today, 7 days, and 30 days
-  presetButtons.forEach((button) => {
-    button.addEventListener("click", () => {
-      const days = Number(button.dataset.rangeDays);
+        const endDate = new Date();
+        endDate.setHours(0, 0, 0, 0);
 
-      const endDate = new Date();
-      endDate.setHours(0, 0, 0, 0);
+        const startDate = new Date(endDate);
+        startDate.setDate(startDate.getDate() - days + 1);
 
-      const startDate = new Date(endDate);
-      startDate.setDate(startDate.getDate() - days + 1);
+        fromInput.value = toDateValue(startDate);
+        toInput.value = toDateValue(endDate);
 
-      fromInput.value = toLocalDateInputValue(startDate);
-      toInput.value = toLocalDateInputValue(endDate);
+        draftFrom = fromInput.value;
+        draftTo = toInput.value;
 
-      syncDateConstraints();
-      clearActivePreset();
-
-      button.classList.add("is-active");
-      button.setAttribute("aria-pressed", "true");
-
-      resetAndReload(reloadKey)();
-    });
-  });
-
-  syncDateConstraints();
-};
-
-// Events date range
-setupDateRange(
-  "events-date-from",
-  "events-date-to",
-  "#subtab-events-log .events-date-range .date-preset-btn",
-  "events"
-);
-
-// File Activity date range
-setupDateRange(
-  "files-date-from",
-  "files-date-to",
-  "#view-files .files-date-range .date-preset-btn",
-  "files"
-);
-
-  document.getElementById("computers-search").addEventListener("input", debounce(resetAndReload("computers")));
-  document.getElementById("computers-status-filter").addEventListener("change", resetAndReload("computers"));
-
-  document.getElementById("software-search").addEventListener("input", debounce(resetAndReload("software")));
-  document.getElementById("software-computer-filter").addEventListener("change", resetAndReload("software"));
-  document.getElementById("software-status-filter").addEventListener("change", () => {
-    const status = document.getElementById("software-status-filter").value;
-    document.querySelectorAll("#view-software .software-subtab").forEach((tab) => {
-      tab.classList.toggle("active", tab.dataset.softwareStatus === status);
-    });
-    state.pagination.software.offset = 0;
-    runActiveLoader();
-  });
-
-  document.querySelectorAll("#view-software .software-subtab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const status = tab.dataset.softwareStatus || "all";
-      document.getElementById("software-status-filter").value = status;
-      document.querySelectorAll("#view-software .software-subtab").forEach((t) => {
-        t.classList.toggle("active", t === tab);
+        setActivePreset(button);
+        closePicker(false);
+        reload();
       });
+    });
+
+    // Close only when clicking outside the picker.
+    document.addEventListener("click", (event) => {
+      if (!popover.hidden && !root.contains(event.target)) {
+        closePicker(true);
+      }
+    });
+
+    // Escape closes the calendar.
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && !popover.hidden) {
+        closePicker(true);
+        trigger.focus();
+      }
+    });
+
+    updateDisplay();
+  };
+
+  // File Activity date picker.
+  setupDateRangePicker(
+    document.querySelector("#view-files .date-range-picker"),
+    "files-date-from",
+    "files-date-to",
+    resetAndReload("files")
+  );
+
+  // Events date picker.
+  setupDateRangePicker(
+    document.querySelector("#subtab-events-log .date-range-picker"),
+    "events-date-from",
+    "events-date-to",
+    resetAndReload("events")
+  );
+
+  // Computers.
+  document.getElementById("computers-search")
+    .addEventListener("input", debounce(resetAndReload("computers")));
+
+  document.getElementById("computers-status-filter")
+    .addEventListener("change", resetAndReload("computers"));
+
+  // Software.
+  document.getElementById("software-search")
+    .addEventListener("input", debounce(resetAndReload("software")));
+
+  document.getElementById("software-computer-filter")
+    .addEventListener("change", resetAndReload("software"));
+
+  document.getElementById("software-status-filter")
+    .addEventListener("change", () => {
+      const status =
+        document.getElementById("software-status-filter").value;
+
+      document.querySelectorAll("#view-software .software-subtab")
+        .forEach((tab) => {
+          tab.classList.toggle(
+            "active",
+            tab.dataset.softwareStatus === status
+          );
+        });
+
       state.pagination.software.offset = 0;
       runActiveLoader();
     });
-  });
 
-  document.getElementById("files-search").addEventListener("input", debounce(resetAndReload("files")));
-  document.getElementById("files-computer-filter").addEventListener("change", resetAndReload("files"));
-  document.getElementById("files-ext-filter").addEventListener("input", debounce(resetAndReload("files")));
+  document.querySelectorAll("#view-software .software-subtab")
+    .forEach((tab) => {
+      tab.addEventListener("click", () => {
+        const status = tab.dataset.softwareStatus || "all";
 
-  document.getElementById("events-search").addEventListener("input", debounce(resetAndReload("events")));
-  document.getElementById("events-computer-filter").addEventListener("change", resetAndReload("events"));
-  document.getElementById("events-type-filter").addEventListener("change", resetAndReload("events"));
-  // Handle manual date selection
-const handleEventsDateChange = () => {
-  syncEventsDateConstraints();
-  clearActiveEventDatePreset();
-  resetAndReload("events")();
-};
+        document.getElementById("software-status-filter").value = status;
 
-eventsDateFrom.addEventListener("change", handleEventsDateChange);
-eventsDateTo.addEventListener("change", handleEventsDateChange);
+        document.querySelectorAll("#view-software .software-subtab")
+          .forEach((t) => {
+            t.classList.toggle("active", t === tab);
+          });
 
-// Handle quick date presets
-eventDatePresetButtons.forEach((button) => {
-  button.addEventListener("click", () => {
-    applyEventDatePreset(button.dataset.rangeDays, button);
-  });
-});
-
-  document.getElementById("sessions-search").addEventListener("input", debounce(resetAndReload("sessions")));
-  document.getElementById("sessions-computer-filter").addEventListener("change", resetAndReload("sessions"));
-  document.getElementById("sessions-active-only").addEventListener("change", resetAndReload("sessions"));
-
-  document.querySelectorAll("#view-events .subtab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      state.eventsSubtab = tab.dataset.subtab;
-      document.querySelectorAll("#view-events .subtab").forEach((t) => t.classList.toggle("active", t === tab));
-      document.getElementById("subtab-events-log").classList.toggle("hidden", state.eventsSubtab !== "events-log");
-      document.getElementById("subtab-sessions-log").classList.toggle("hidden", state.eventsSubtab !== "sessions-log");
-      runActiveLoader();
+        state.pagination.software.offset = 0;
+        runActiveLoader();
+      });
     });
+
+  // File Activity filters.
+  document.getElementById("files-search")
+    .addEventListener("input", debounce(resetAndReload("files")));
+
+  document.getElementById("files-computer-filter")
+    .addEventListener("change", resetAndReload("files"));
+
+  document.getElementById("files-ext-filter")
+    .addEventListener("input", debounce(resetAndReload("files")));
+
+  // Events filters.
+  document.getElementById("events-search")
+    .addEventListener("input", debounce(resetAndReload("events")));
+
+  document.getElementById("events-computer-filter")
+    .addEventListener("change", resetAndReload("events"));
+
+  document.getElementById("events-type-filter")
+    .addEventListener("change", resetAndReload("events"));
+
+  // Sessions filters.
+  document.getElementById("sessions-search")
+    .addEventListener("input", debounce(resetAndReload("sessions")));
+
+  document.getElementById("sessions-computer-filter")
+    .addEventListener("change", resetAndReload("sessions"));
+
+  document.getElementById("sessions-active-only")
+    .addEventListener("change", resetAndReload("sessions"));
+
+  // Events and sessions subtabs.
+  document.querySelectorAll("#view-events .subtab")
+    .forEach((tab) => {
+      tab.addEventListener("click", () => {
+        state.eventsSubtab = tab.dataset.subtab;
+
+        document.querySelectorAll("#view-events .subtab")
+          .forEach((t) => {
+            t.classList.toggle("active", t === tab);
+          });
+
+        document.getElementById("subtab-events-log")
+          .classList.toggle(
+            "hidden",
+            state.eventsSubtab !== "events-log"
+          );
+
+        document.getElementById("subtab-sessions-log")
+          .classList.toggle(
+            "hidden",
+            state.eventsSubtab !== "sessions-log"
+          );
+
+        runActiveLoader();
+      });
+    });
+
+  // =====================================
+  // ACTIVITY REPORT PREVIEW
+  // =====================================
+
+  const previewReportButton =
+    document.getElementById("generate-report-btn");
+
+  previewReportButton.addEventListener("click", async () => {
+    const originalText = previewReportButton.textContent;
+
+    previewReportButton.disabled = true;
+    previewReportButton.textContent = "Updating preview...";
+
+    try {
+      await generateReport();
+      showToast("Report preview updated.");
+    } catch (err) {
+      handleReportError(err);
+    } finally {
+      previewReportButton.disabled = false;
+      previewReportButton.textContent = originalText;
+    }
   });
 
-  document.getElementById("generate-report-btn").addEventListener("click", () => generateReport().catch(handleReportError));
-  document.getElementById("export-csv-btn").addEventListener("click", async () => {
-    const url = api.buildReportCsvUrl(getReportFilters());
-    const adminKey = getAdminKey();
-    if (!adminKey) {
-      window.location.href = url;
-      return;
-    }
+  // =====================================
+  // ACTIVITY REPORT PRINT
+  // =====================================
+
+  const printReportButton =
+    document.getElementById("print-report-btn");
+
+  printReportButton.addEventListener("click", async () => {
+    const originalHTML = printReportButton.innerHTML;
+
+    printReportButton.disabled = true;
+    printReportButton.textContent = "Preparing report...";
+
     try {
-      const resp = await fetch(url, { headers: { "X-Admin-Key": adminKey } });
-      if (!resp.ok) throw new Error(`Export failed (${resp.status})`);
-      const blob = await resp.blob();
-      const link = document.createElement("a");
-      link.href = URL.createObjectURL(blob);
-      link.download = "monitorwatch-activity-report.csv";
-      link.click();
-      URL.revokeObjectURL(link.href);
-      showToast("CSV export downloaded.");
+      // Generate the latest report using the current filters.
+      await generateReport();
+
+      const reportDocument = document.querySelector(
+        "#report-output .report-doc"
+      );
+
+      if (!reportDocument) {
+        throw new Error("The report could not be generated.");
+      }
+
+      // Wait for the report to finish rendering.
+      await new Promise((resolve) => {
+        requestAnimationFrame(() => {
+          requestAnimationFrame(resolve);
+        });
+      });
+
+      window.print();
     } catch (err) {
-      showToast(err.message || "CSV export failed.", "error");
+      handleReportError(err);
+    } finally {
+      printReportButton.disabled = false;
+      printReportButton.innerHTML = originalHTML;
     }
   });
-  document.getElementById("print-report-btn").addEventListener("click", () => window.print());
 }
+
+/* ───────── Report errors ───────── */
 
 function handleReportError(err) {
   if (err instanceof UnauthorizedError) {
@@ -1393,36 +1425,58 @@ function handleReportError(err) {
     document.getElementById("admin-key-input").focus();
     return;
   }
-  document.getElementById("report-output").innerHTML = '<div class="empty-state">Unable to generate the report.</div>';
+
+  document.getElementById("report-output").innerHTML =
+    '<div class="empty-state">Unable to generate the report.</div>';
+
   showToast(err.message || "Unable to generate the report.", "error");
 }
+
+/* ───────── Initialization ───────── */
 
 function init() {
   document.querySelectorAll(".nav-item").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.view));
   });
+
   document.querySelectorAll("[data-jump]").forEach((btn) => {
     btn.addEventListener("click", () => switchView(btn.dataset.jump));
   });
 
-  document.getElementById("refresh-now-btn").addEventListener("click", () => runActiveLoader());
+  document.getElementById("refresh-now-btn")
+    .addEventListener("click", () => runActiveLoader());
+
   document.getElementById("theme-toggle-btn").addEventListener("click", () => {
-    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    const next =
+      document.documentElement.getAttribute("data-theme") === "dark"
+        ? "light"
+        : "dark";
+
     applyTheme(next);
   });
 
-  document.getElementById("drawer-close-btn").addEventListener("click", closeDrawer);
-  document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+  document.getElementById("drawer-close-btn")
+    .addEventListener("click", closeDrawer);
+
+  document.getElementById("drawer-backdrop")
+    .addEventListener("click", closeDrawer);
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && isDrawerOpen()) closeDrawer();
+    if (e.key === "Escape" && isDrawerOpen()) {
+      closeDrawer();
+    }
   });
 
   document.getElementById("admin-key-form").addEventListener("submit", (e) => {
     e.preventDefault();
+
     const input = document.getElementById("admin-key-input");
+
     setAdminKey(input.value);
     input.value = "";
+
     document.getElementById("admin-key-modal").classList.add("hidden");
+
     runActiveLoader();
   });
 
