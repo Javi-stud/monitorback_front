@@ -36,6 +36,9 @@ Centralized FastAPI backend, MySQL 8.0 schema, and browser-based administrator d
 1. Review `.env` and set a strong `AGENT_API_KEY` and MySQL passwords.
 2. Start MySQL and the MonitorWatch server:
 
+## do this:
+1. Copy-Item .env.example .env
+2. python -c "import secrets; print(secrets.token_hex(32))"
 ```bash
 docker compose up -d --build
 ```

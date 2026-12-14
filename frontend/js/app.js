@@ -57,11 +57,11 @@ const state = {
   eventsSubtab: "events-log",
   computersCache: [],
   pagination: {
-    computers: { limit: 25, offset: 0 },
-    software: { limit: 25, offset: 0 },
-    files: { limit: 25, offset: 0 },
-    events: { limit: 25, offset: 0 },
-    sessions: { limit: 25, offset: 0 },
+    computers: { limit: 12, offset: 0 },
+    software: { limit: 12, offset: 0 },
+    files: { limit: 12, offset: 0 },
+    events: { limit: 12, offset: 0 },
+    sessions: { limit: 12, offset: 0 },
   },
   autoRefreshTimer: null,
   drawerReturnFocus: null,
@@ -160,7 +160,6 @@ function renderLabStatus(summary) {
   const total = Number(summary.total_computers) || 0;
   const online = Number(summary.online_computers) || 0;
   const offline = Number(summary.offline_computers) || 0;
-  const sessions = Number(summary.active_sessions) || 0;
   const pct = total ? Math.round((online / total) * 100) : 0;
   return `
     <div class="donut ${total ? "" : "empty"}" style="--pct:${pct}" role="img" aria-label="${pct}% of computers online">
@@ -169,7 +168,6 @@ function renderLabStatus(summary) {
     <div class="legend">
       <div class="legend-row"><span class="legend-label"><span class="legend-dot" style="background:var(--c-emerald)"></span>Online</span><strong>${online}</strong></div>
       <div class="legend-row"><span class="legend-label"><span class="legend-dot" style="background:var(--c-rose)"></span>Offline</span><strong>${offline}</strong></div>
-      <div class="legend-row"><span class="legend-label"><span class="legend-dot" style="background:var(--c-blue)"></span>Active sessions</span><strong>${sessions}</strong></div>
       <div class="legend-note">Marked offline after ${escapeHtml(summary.disconnection_timeout_seconds)}s without a heartbeat</div>
     </div>`;
 }

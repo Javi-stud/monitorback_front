@@ -1866,3 +1866,62 @@ tbody tr.clickable-row:focus-visible {
   }
   .report-sign span { display: block; height: 26px; border-bottom: 1px solid #000; margin-bottom: 4px; }
 }
+/* Fixed-height monitoring containers */
+#view-computers > .panel,
+#view-events > .panel,
+#view-software > .panel,
+#view-files > .panel {
+  height: 620px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Expand table area */
+#view-computers .table-wrap.tall,
+#view-events .table-wrap.tall,
+#view-software .table-wrap.tall,
+#view-files .table-wrap.tall {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+/* =====================================
+   MONITORWATCH — SQUARE BLUE SCROLLBARS
+===================================== */
+
+/* Firefox */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: #7895c5 #e8eef8;
+}
+
+/* Scrollbar size */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+/* Track */
+*::-webkit-scrollbar-track {
+  background: #e8eef8;
+  border-radius: 0;
+}
+
+/* Square scrollbar handle */
+*::-webkit-scrollbar-thumb {
+  background: #7895c5;
+  border: none;
+  border-radius: 0;
+}
+
+/* Hover */
+*::-webkit-scrollbar-thumb:hover {
+  background: #5879b5;
+}
+
+/* Corners */
+*::-webkit-scrollbar-corner {
+  background: #e8eef8;
+}
