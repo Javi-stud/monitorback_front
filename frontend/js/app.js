@@ -844,6 +844,87 @@ function bindFilterControls() {
     runActiveLoader();
   };
 
+ // Shared date range controls for Events and File Activity
+
+const toLocalDateInputValue = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const setupDateRange = (fromId, toId, presetSelector, reloadKey) => {
+  const fromInput = document.getElementById(fromId);
+  const toInput = document.getElementById(toId);
+  const presetButtons = document.querySelectorAll(presetSelector);
+
+  // Prevent invalid date ranges
+  const syncDateConstraints = () => {
+    fromInput.max = toInput.value || "";
+    toInput.min = fromInput.value || "";
+  };
+
+  const clearActivePreset = () => {
+    presetButtons.forEach((button) => {
+      button.classList.remove("is-active");
+      button.setAttribute("aria-pressed", "false");
+    });
+  };
+
+  // Manual date selection
+  const handleDateChange = () => {
+    syncDateConstraints();
+    clearActivePreset();
+    resetAndReload(reloadKey)();
+  };
+
+  fromInput.addEventListener("change", handleDateChange);
+  toInput.addEventListener("change", handleDateChange);
+
+  // Today, 7 days, and 30 days
+  presetButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const days = Number(button.dataset.rangeDays);
+
+      const endDate = new Date();
+      endDate.setHours(0, 0, 0, 0);
+
+      const startDate = new Date(endDate);
+      startDate.setDate(startDate.getDate() - days + 1);
+
+      fromInput.value = toLocalDateInputValue(startDate);
+      toInput.value = toLocalDateInputValue(endDate);
+
+      syncDateConstraints();
+      clearActivePreset();
+
+      button.classList.add("is-active");
+      button.setAttribute("aria-pressed", "true");
+
+      resetAndReload(reloadKey)();
+    });
+  });
+
+  syncDateConstraints();
+};
+
+// Events date range
+setupDateRange(
+  "events-date-from",
+  "events-date-to",
+  "#subtab-events-log .events-date-range .date-preset-btn",
+  "events"
+);
+
+// File Activity date range
+setupDateRange(
+  "files-date-from",
+  "files-date-to",
+  "#view-files .files-date-range .date-preset-btn",
+  "files"
+);
+
   document.getElementById("computers-search").addEventListener("input", debounce(resetAndReload("computers")));
   document.getElementById("computers-status-filter").addEventListener("change", resetAndReload("computers"));
 
@@ -873,14 +954,26 @@ function bindFilterControls() {
   document.getElementById("files-search").addEventListener("input", debounce(resetAndReload("files")));
   document.getElementById("files-computer-filter").addEventListener("change", resetAndReload("files"));
   document.getElementById("files-ext-filter").addEventListener("input", debounce(resetAndReload("files")));
-  document.getElementById("files-date-from").addEventListener("change", resetAndReload("files"));
-  document.getElementById("files-date-to").addEventListener("change", resetAndReload("files"));
 
   document.getElementById("events-search").addEventListener("input", debounce(resetAndReload("events")));
   document.getElementById("events-computer-filter").addEventListener("change", resetAndReload("events"));
   document.getElementById("events-type-filter").addEventListener("change", resetAndReload("events"));
-  document.getElementById("events-date-from").addEventListener("change", resetAndReload("events"));
-  document.getElementById("events-date-to").addEventListener("change", resetAndReload("events"));
+  // Handle manual date selection
+const handleEventsDateChange = () => {
+  syncEventsDateConstraints();
+  clearActiveEventDatePreset();
+  resetAndReload("events")();
+};
+
+eventsDateFrom.addEventListener("change", handleEventsDateChange);
+eventsDateTo.addEventListener("change", handleEventsDateChange);
+
+// Handle quick date presets
+eventDatePresetButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    applyEventDatePreset(button.dataset.rangeDays, button);
+  });
+});
 
   document.getElementById("sessions-search").addEventListener("input", debounce(resetAndReload("sessions")));
   document.getElementById("sessions-computer-filter").addEventListener("change", resetAndReload("sessions"));

@@ -214,8 +214,29 @@
                   <option value="">All computers</option>
                 </select>
                 <input type="text" id="files-ext-filter" class="input-field input-sm" placeholder="Extension (e.g. .exe)" aria-label="Filter by extension" />
-                <input type="date" id="files-date-from" class="input-field input-date" title="From date" aria-label="From date" />
-                <input type="date" id="files-date-to" class="input-field input-date" title="To date" aria-label="To date" />
+                <div class="files-date-range" aria-label="Filter files by date range">
+  <div class="date-range-topline">
+    <span class="date-range-title">Date range</span>
+
+    <div class="date-range-presets" role="group" aria-label="Quick file date ranges">
+      <button type="button" class="date-preset-btn" data-range-days="1" aria-pressed="false">Today</button>
+      <button type="button" class="date-preset-btn" data-range-days="7" aria-pressed="false">7 days</button>
+      <button type="button" class="date-preset-btn" data-range-days="30" aria-pressed="false">30 days</button>
+    </div>
+  </div>
+
+  <div class="date-range-fields">
+    <label class="date-range-field" for="files-date-from">
+      <span>From date</span>
+      <input type="date" id="files-date-from" class="input-field input-date" />
+    </label>
+
+    <label class="date-range-field" for="files-date-to">
+      <span>To date</span>
+      <input type="date" id="files-date-to" class="input-field input-date" />
+    </label>
+  </div>
+</div>
               </div>
               <div class="table-wrap tall" id="files-table-wrap"></div>
               <div class="pagination-bar" id="files-pagination"></div>
@@ -245,8 +266,29 @@
                   <option value="SYSTEM_SHUTDOWN">System shutdown</option>
                   <option value="SYSTEM_RESTART">System restart</option>
                 </select>
-                <input type="date" id="events-date-from" class="input-field input-date" aria-label="From date" />
-                <input type="date" id="events-date-to" class="input-field input-date" aria-label="To date" />
+                <div class="events-date-range" aria-label="Filter events by date range">
+  <div class="date-range-topline">
+    <span class="date-range-title">Date range</span>
+
+    <div class="date-range-presets" role="group" aria-label="Quick date ranges">
+      <button type="button" class="date-preset-btn" data-range-days="1" aria-pressed="false">Today</button>
+      <button type="button" class="date-preset-btn" data-range-days="7" aria-pressed="false">7 days</button>
+      <button type="button" class="date-preset-btn" data-range-days="30" aria-pressed="false">30 days</button>
+    </div>
+  </div>
+
+  <div class="date-range-fields">
+    <label class="date-range-field" for="events-date-from">
+      <span>From date</span>
+      <input type="date" id="events-date-from" class="input-field input-date" />
+    </label>
+
+    <label class="date-range-field" for="events-date-to">
+      <span>To date</span>
+      <input type="date" id="events-date-to" class="input-field input-date" />
+    </label>
+  </div>
+</div>
               </div>
               <div class="table-wrap tall" id="events-table-wrap"></div>
               <div class="pagination-bar" id="events-pagination"></div>

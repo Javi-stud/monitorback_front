@@ -1172,6 +1172,82 @@ input[type="search"].input-field {
   border-radius: 12px;
 }
 
+/* Shared date range design for Events and File Activity */
+.events-date-range,
+.files-date-range {
+  display: flex;
+  flex: 0 1 360px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-width: 290px;
+}
+
+.date-range-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.date-range-title {
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.date-range-presets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.date-preset-btn {
+  padding: 3px 7px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+}
+
+.date-preset-btn:hover,
+.date-preset-btn.is-active {
+  border-color: var(--accent-primary);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.date-range-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.date-range-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--ink-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.date-range-field .input-date {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .subtab-bar {
   display: inline-flex;
   gap: 4px;
@@ -1714,6 +1790,11 @@ tbody tr.clickable-row:focus-visible {
 }
 
 @media (max-width: 720px) {
+  .events-date-range,
+  .files-date-range {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
   .workspace {
     padding-left: 14px;
     padding-right: 14px;
